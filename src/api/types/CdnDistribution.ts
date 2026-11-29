@@ -13,8 +13,10 @@ export interface CdnDistribution {
      * - `custom`: a custom origin.
      */
     origin_type: CdnDistribution.OriginType;
-    /** Bucket name or custom origin ID. */
+    /** The origin's ID. For a bucket origin this can be the bucket's canonical ID rather than its name; `bucket_name` has the name. */
     origin_id: string;
+    /** Name of the origin bucket when `origin_type` is `bucket`; null for a custom origin. */
+    bucket_name?: (string | null) | undefined;
     /**
      * Caching behaviour in effect.
      * - `static-assets`: long-term caching for immutable assets; 1 year at the CDN, browsers revalidate.

@@ -6,6 +6,16 @@
 export interface GpuVm {
     /** Unique VM ID. */
     id?: string | undefined;
+    /** ID of the site the VM runs in, as in `GET /compute/sites`. */
+    site_id?: (string | null) | undefined;
+    /** Display name of that site. */
+    site_name?: (string | null) | undefined;
+    /** ID of the compute plan the VM runs on, as in `GET /compute/plans`. Changes after a resize. */
+    plan_id?: (string | null) | undefined;
+    /** Code of that plan, for example `PERFORMA-2-4-50`. */
+    plan_code?: (string | null) | undefined;
+    /** OS template or image the VM was created from, as in `GET /compute/images`. */
+    template_id?: (string | null) | undefined;
     /** Display name of the VM. */
     name?: string | undefined;
     /**

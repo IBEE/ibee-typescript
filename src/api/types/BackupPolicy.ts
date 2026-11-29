@@ -35,8 +35,8 @@ export interface BackupPolicy {
     full_backup_interval_days: number;
     /** Whether runs between full backups capture only changes. */
     incremental_enabled: boolean;
-    /** Identifier of the storage backend that holds the captured data. */
-    storage_backend: string;
+    /** Identifier of the storage backend that holds the captured data, when the service reports it. */
+    storage_backend?: (string | null) | undefined;
     /** When the next scheduled run is due; null when none is scheduled. */
     next_run_at?: (string | null) | undefined;
     /** When the most recent run started; null before the first run. */

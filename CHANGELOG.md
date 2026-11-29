@@ -3,6 +3,8 @@
 
 ## 0.11.0
 
+- Contract 0.15.1: `BlockVolumeAttachment` lists the fields the API sends (`attachment_id`, `device`, `device_name`, `guest_device`); `node_name` and
+  `device_path` are gone. `BackupPolicy.storage_backend` is optional.
 - Update to public API contract 0.15.0: every delete answers with a body.
 - The seven deletes that resolved to nothing (the API answered `204`) now resolve to
   `DeleteResult` (`id`, `status`, `deletion`): `vpcs.deleteVpc`, `vpcs.deleteVpcSubnet`,

@@ -7,7 +7,7 @@ on:
 
 # npm trusted publishing (OIDC) — no NPM_TOKEN secret required.
 # Requires npm CLI >= 11.5.1 on the runner, and a trusted publisher configured
-# on npmjs.com for ibee-sdk (owner devs-ibee, repo ibee-typescript,
+# on npmjs.com for ibee-sdk (owner IBEE, repo ibee-typescript,
 # workflow publish.yml).
 #
 # FIRST PUBLISH: OIDC cannot create a brand-new package name. Do the very first

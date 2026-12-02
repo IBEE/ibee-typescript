@@ -2812,7 +2812,7 @@ export class ObjectStorageClient {
     }
 
     /**
-     * Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke; the portal deletes revoked credentials only. Requires scope: object-storage.write.
+     * Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke: an active key answers 409 ("revoke it first") and keeps working. Requires scope: object-storage.write.
      *
      * @param {Ibee.DeleteS3CredentialRequest} request
      * @param {ObjectStorageClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -2820,6 +2820,7 @@ export class ObjectStorageClient {
      * @throws {@link Ibee.UnauthorizedError}
      * @throws {@link Ibee.ForbiddenError}
      * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ConflictError}
      * @throws {@link Ibee.ContentTooLargeError}
      * @throws {@link Ibee.UnprocessableEntityError}
      * @throws {@link Ibee.LockedError}
@@ -2884,6 +2885,8 @@ export class ObjectStorageClient {
                     throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
                 case 404:
                     throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 409:
+                    throw new Ibee.ConflictError(_response.error.body as Ibee.Error_, _response.rawResponse);
                 case 413:
                     throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
                 case 422:

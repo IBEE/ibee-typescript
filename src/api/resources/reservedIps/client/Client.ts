@@ -926,14 +926,14 @@ export class ReservedIpsClient {
     public detachReservedIp(
         request: Ibee.DetachReservedIpRequest,
         requestOptions?: ReservedIpsClient.RequestOptions,
-    ): core.HttpResponsePromise<Ibee.ReservedIp> {
+    ): core.HttpResponsePromise<Ibee.DetachReservedIpResponse> {
         return core.HttpResponsePromise.fromPromise(this.__detachReservedIp(request, requestOptions));
     }
 
     private async __detachReservedIp(
         request: Ibee.DetachReservedIpRequest,
         requestOptions?: ReservedIpsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<Ibee.ReservedIp>> {
+    ): Promise<core.WithRawResponse<Ibee.DetachReservedIpResponse>> {
         const { reserved_ip_id: reservedIpId, workspace_id: workspaceId } = request;
         const _queryParams: Record<string, unknown> = {
             workspace_id: workspaceId,
@@ -961,7 +961,7 @@ export class ReservedIpsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: _response.body as Ibee.ReservedIp, rawResponse: _response.rawResponse };
+            return { data: _response.body as Ibee.DetachReservedIpResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {

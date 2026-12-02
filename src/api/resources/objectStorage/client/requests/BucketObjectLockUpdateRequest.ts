@@ -14,6 +14,6 @@ export interface BucketObjectLockUpdateRequest {
     bucket_name: string;
     /** The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected. */
     workspace_id?: string;
-    /** New default retention, or null to remove it. */
+    /** New default retention, or null to remove it. Object Lock itself stays enabled on the bucket (it can't be turned off), and objects already stored keep their own retention. */
     rule?: Ibee.DefaultRetention | null;
 }

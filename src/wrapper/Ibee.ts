@@ -140,6 +140,9 @@ const TOPUP_ROUTE = /(^|\/)billing\/topups\/?$/;
 const SECRET_MANAGER_KEY_ROUTE = /(^|\/)secret-manager\/(workspace\/enable|app-credentials)\/?$/;
 // Load balancer create (POST), update (PUT) and delete (DELETE) declare Idempotency-Key.
 const LOAD_BALANCER_KEY_ROUTE = /(^|\/)networking\/load-balancers(\/(?!regions\/?$|operations\/)[^/]+)?\/?$/;
+// Kubernetes cluster create and delete, and node pool create, update (PATCH) and delete,
+// declare Idempotency-Key (the kubeconfig POST does not).
+const KUBERNETES_KEY_ROUTE = /(^|\/)kubernetes\/clusters(\/[^/]+(\/node-pools(\/[^/]+)?)?)?\/?$/;
 // VM create is never retried.
 const CREATE_ROUTE = /(^|\/)compute\/(cloud-vms|gpu-vms)\/?$/;
 // An object key (the contract's ObjectPath) keeps plain "/" between its segments; the
@@ -152,9 +155,9 @@ const MAX_RETRY_DELAY_MS = 30_000;
 /**
  * Wraps the generated fetcher: fills the default workspace_id and a missing
  * X-Idempotency-Key (Idempotency-Key on Container Registry plan upgrade, wallet top-up,
- * Secret Manager enable and app-credential create, and load balancer writes), and
- * retries idempotent requests (GET/HEAD, or a write that carries an idempotency
- * key; never VM create) on 429, 502, 503 and 504.
+ * Secret Manager enable and app-credential create, load balancer writes, and Kubernetes
+ * cluster and node pool writes), and retries idempotent requests (GET/HEAD, or a write
+ * that carries an idempotency key; never VM create) on 429, 502, 503 and 504.
  */
 function ibeeFetcher(workspaceId: string | undefined): core.FetchFunction {
     return async <R = unknown>(args: core.Fetcher.Args): Promise<core.APIResponse<R, core.Fetcher.Error>> => {
@@ -169,7 +172,7 @@ function ibeeFetcher(workspaceId: string | undefined): core.FetchFunction {
         }
         const keyedByIdempotencyKey =
             (method === "POST" && (UPGRADE_ROUTE.test(path) || TOPUP_ROUTE.test(path) || SECRET_MANAGER_KEY_ROUTE.test(path))) ||
-            (method !== "GET" && method !== "HEAD" && LOAD_BALANCER_KEY_ROUTE.test(path));
+            (method !== "GET" && method !== "HEAD" && (LOAD_BALANCER_KEY_ROUTE.test(path) || KUBERNETES_KEY_ROUTE.test(path)));
         if (keyedByIdempotencyKey && headers["idempotency-key"] == null) {
             headers["idempotency-key"] = newIdempotencyKey();
         }

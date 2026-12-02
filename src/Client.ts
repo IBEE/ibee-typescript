@@ -8,6 +8,7 @@ import { ComputeCatalogClient } from "./api/resources/computeCatalog/client/Clie
 import { ContainerRegistryClient } from "./api/resources/containerRegistry/client/Client.js";
 import { FirewallsClient } from "./api/resources/firewalls/client/Client.js";
 import { GpuVmsClient } from "./api/resources/gpuVms/client/Client.js";
+import { KubernetesClient } from "./api/resources/kubernetes/client/Client.js";
 import { LoadBalancersClient } from "./api/resources/loadBalancers/client/Client.js";
 import { ObjectStorageClient } from "./api/resources/objectStorage/client/Client.js";
 import { ReservedIpsClient } from "./api/resources/reservedIps/client/Client.js";
@@ -38,6 +39,7 @@ export class IbeeClient {
     protected _blockStorage: BlockStorageClient | undefined;
     protected _cdn: CdnClient | undefined;
     protected _containerRegistry: ContainerRegistryClient | undefined;
+    protected _kubernetes: KubernetesClient | undefined;
 
     constructor(options: IbeeClient.Options) {
         this._options = normalizeClientOptionsWithAuth(options);
@@ -93,6 +95,10 @@ export class IbeeClient {
 
     public get containerRegistry(): ContainerRegistryClient {
         return (this._containerRegistry ??= new ContainerRegistryClient(this._options));
+    }
+
+    public get kubernetes(): KubernetesClient {
+        return (this._kubernetes ??= new KubernetesClient(this._options));
     }
 
     /**

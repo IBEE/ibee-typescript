@@ -27,7 +27,23 @@ export namespace LoadBalancerRegion {
         udp_firewall?: boolean | undefined;
         /** Targets can be private addresses in a VPC. When false, use VMs or addresses the region reaches publicly; a private target answers 422 `target_not_usable`. */
         private_targets?: boolean | undefined;
+        /** A load balancer without a VPC accepts the public IPv4 address of one of your VMs in this region and workspace as an `ip` target. Other addresses, including servers outside IBEE, are refused with 422 `target_not_usable`. */
+        public_ip_targets?: boolean | undefined;
+        /** The target kinds this region accepts: `vm`, plus `ip` where `private_targets` or `public_ip_targets` is true. Absent from older services, which accept `vm`. */
+        target_kinds?: Capabilities.TargetKinds.Item[] | undefined;
         /** Accepts any additional properties */
         [key: string]: any;
+    }
+
+    export namespace Capabilities {
+        export type TargetKinds = TargetKinds.Item[];
+
+        export namespace TargetKinds {
+            export const Item = {
+                Vm: "vm",
+                Ip: "ip",
+            } as const;
+            export type Item = (typeof Item)[keyof typeof Item];
+        }
     }
 }

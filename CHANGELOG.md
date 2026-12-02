@@ -1,6 +1,28 @@
 # Changelog
 
 
+## 0.12.0 (3 December 2026)
+
+- Managed Kubernetes: clusters, node pools, operations, kubeconfig (contract 0.16.0,
+  233 operations). New `ibee.kubernetes`: `listKubernetesPlans`,
+  `listKubernetesClusters`, `createKubernetesCluster`, `getKubernetesCluster`,
+  `deleteKubernetesCluster`, `getKubernetesClusterDeletePreview`,
+  `getKubernetesKubeconfig`, `createKubernetesNodePool` (the pool goes in `body`),
+  `updateKubernetesNodePool`, `deleteKubernetesNodePool` and `getKubernetesOperation`.
+  Creates, resizes and deletes resolve to the operation to follow with
+  `getKubernetesOperation`; `deleteKubernetesCluster({ cluster_id, delete: { vpc: true,
+  nat_gateway: true } })` also deletes the VPC and NAT gateway the cluster created.
+  `getKubernetesKubeconfig` resolves to the API's answer (`filename`, `kubeconfig`).
+- Cluster create and delete and node pool create, resize and delete send a random
+  `Idempotency-Key` when you pass none, and reuse it on retry.
+- Contract 0.15.2 and 0.15.3: `reservedIps.detachReservedIp` resolves to
+  `DetachReservedIpResponse` (the reserved IP plus `deletion`); revoking or deleting an
+  S3 credential answers with `deletion`; load balancer region capabilities add
+  `public_ip_targets` and `target_kinds`, and `ip` targets may be your own VMs' public
+  IPs. `DeleteS3CredentialResponse` lists its fields (`success`, `message`, optional
+  `deletion`) instead of extending `S3CredentialRevoked` and `DeletionAnswer`.
+- Send version 0.12.0 in the User-Agent.
+
 ## 0.11.1
 
 - First release from github.com/IBEE. No code changes; checks trusted publishing from the IBEE repo.

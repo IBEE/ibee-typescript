@@ -1,7 +1,8 @@
 # The SDK fills these from client config (workspace id) and with a random key
 # (idempotency: X-Idempotency-Key, and the Idempotency-Key of Container Registry's plan
-# upgrade, Secret Manager's enable and app-credential create, and load balancer
-# create, update and delete), so they are optional in the generated request types.
+# upgrade, Secret Manager's enable and app-credential create, load balancer create,
+# update and delete, and Kubernetes cluster and node pool create, update and delete),
+# so they are optional in the generated request types.
 components:
   parameters:
     WorkspaceId:
@@ -13,4 +14,6 @@ components:
     SecretManagerIdempotencyKey:
       required: false
     LoadBalancerIdempotencyKey:
+      required: false
+    KubernetesIdempotencyKey:
       required: false

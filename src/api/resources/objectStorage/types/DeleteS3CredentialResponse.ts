@@ -2,4 +2,11 @@
 
 import type * as Ibee from "../../../index.js";
 
-export interface DeleteS3CredentialResponse extends Ibee.S3CredentialRevoked, Ibee.DeletionAnswer {}
+export interface DeleteS3CredentialResponse {
+    /** True when the key pair was revoked. */
+    success: boolean;
+    /** Human-readable result. */
+    message: string;
+    /** What happened to the key; its `state` is `revoked`. */
+    deletion?: Ibee.DeletionState | undefined;
+}

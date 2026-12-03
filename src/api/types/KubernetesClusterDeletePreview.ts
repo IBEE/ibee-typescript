@@ -12,4 +12,6 @@ export interface KubernetesClusterDeletePreview {
     load_balancers?: Ibee.KubernetesDeletableResource[] | undefined;
     /** Always empty for now; clusters don't create volumes yet. */
     volumes?: Ibee.KubernetesDeletableResource[] | undefined;
+    /** Block storage volumes the cluster's PersistentVolumeClaims created with a `Retain` reclaim policy. A cluster delete keeps them, and they stay billed until you delete them under Block Storage. Left out when there are none. */
+    retained_volumes?: Ibee.KubernetesDeletableResource[] | undefined;
 }

@@ -129,9 +129,9 @@ function resolveBaseUrl(value: string | undefined): string {
     return raw.replace(/\/+$/, "");
 }
 
-// The 18 contract operations that require X-Idempotency-Key: every write on a
-// cloud or GPU VM collection, VM or VM action.
-const KEYED_ROUTE = /(^|\/)compute\/(cloud-vms|gpu-vms)(\/[^/]+(\/actions\/[^/]+)?)?\/?$/;
+// The contract operations that require X-Idempotency-Key: every write on a
+// cloud, GPU or VPU VM collection, VM or VM action.
+const KEYED_ROUTE = /(^|\/)compute\/(cloud-vms|gpu-vms|vpu-vms)(\/[^/]+(\/actions\/[^/]+)?)?\/?$/;
 // Container Registry plan upgrade declares Idempotency-Key (not X-Idempotency-Key).
 const UPGRADE_ROUTE = /(^|\/)container-registry\/registries\/[^/]+\/upgrade\/?$/;
 // The wallet top-up declares Idempotency-Key too: a retried call returns the same payment link.
@@ -144,7 +144,7 @@ const LOAD_BALANCER_KEY_ROUTE = /(^|\/)networking\/load-balancers(\/(?!regions\/
 // declare Idempotency-Key (the kubeconfig POST does not).
 const KUBERNETES_KEY_ROUTE = /(^|\/)kubernetes\/clusters(\/[^/]+(\/node-pools(\/[^/]+)?)?)?\/?$/;
 // VM create is never retried.
-const CREATE_ROUTE = /(^|\/)compute\/(cloud-vms|gpu-vms)\/?$/;
+const CREATE_ROUTE = /(^|\/)compute\/(cloud-vms|gpu-vms|vpu-vms)\/?$/;
 // An object key (the contract's ObjectPath) keeps plain "/" between its segments; the
 // generated client encodes the whole key as one path parameter ("/" as %2F).
 const OBJECT_KEY_ROUTE = /^(.*\/object-storage\/buckets\/[^/]+\/objects\/)(.+)(\/(?:upload-link|download-link|metadata))$/;

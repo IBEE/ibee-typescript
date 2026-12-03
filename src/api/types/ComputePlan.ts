@@ -3,7 +3,7 @@
 import type * as Ibee from "../index.js";
 
 /**
- * A billable compute plan: the vCPU, memory, root-disk and (for GPU plans) GPU shape, with its catalog price.
+ * A billable compute plan: the vCPU, memory, root-disk and (for GPU and VPU plans) accelerator shape, with its catalog price.
  */
 export interface ComputePlan {
     /** Plan ID accepted by VM creation. */
@@ -25,6 +25,10 @@ export interface ComputePlan {
     gpu_model?: (string | null) | undefined;
     /** GPU memory in GB as listed in the catalog; null for cloud plans. */
     gpu_memory_gb?: (number | null) | undefined;
+    /** VPU card model for VPU plans; send it as `vpu_model` when creating a VPU VM. Null for other plans. */
+    vpu_model?: (ComputePlan.VpuModel | null) | undefined;
+    /** VPU cards included; 1 for VPU plans, 0 for other plans. */
+    vpu_count?: number | undefined;
     /** Whether the catalog has a usable price. This does not indicate available compute or GPU capacity; inspect availability separately. */
     selectable: boolean;
     /** Advisory placement result when include_availability=true. Unknown when not requested, unavailable to query, or not verifiable. Creation can still lose a capacity race. */
@@ -53,6 +57,12 @@ export interface ComputePlan {
 }
 
 export namespace ComputePlan {
+    /** VPU card model for VPU plans; send it as `vpu_model` when creating a VPU VM. Null for other plans. */
+    export const VpuModel = {
+        QuadraT1U: "quadra-t1u",
+        T408U2: "t408-u2",
+    } as const;
+    export type VpuModel = (typeof VpuModel)[keyof typeof VpuModel];
     /** Advisory placement result when include_availability=true. Unknown when not requested, unavailable to query, or not verifiable. Creation can still lose a capacity race. */
     export const Availability = {
         Available: "available",

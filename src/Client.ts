@@ -14,6 +14,7 @@ import { ObjectStorageClient } from "./api/resources/objectStorage/client/Client
 import { ReservedIpsClient } from "./api/resources/reservedIps/client/Client.js";
 import { SecretManagerClient } from "./api/resources/secretManager/client/Client.js";
 import { VpcsClient } from "./api/resources/vpcs/client/Client.js";
+import { VpuVmsClient } from "./api/resources/vpuVms/client/Client.js";
 import type { BaseClientOptions, BaseRequestOptions } from "./BaseClient.js";
 import { type NormalizedClientOptionsWithAuth, normalizeClientOptionsWithAuth } from "./BaseClient.js";
 import * as core from "./core/index.js";
@@ -39,6 +40,7 @@ export class IbeeClient {
     protected _blockStorage: BlockStorageClient | undefined;
     protected _cdn: CdnClient | undefined;
     protected _containerRegistry: ContainerRegistryClient | undefined;
+    protected _vpuVms: VpuVmsClient | undefined;
     protected _kubernetes: KubernetesClient | undefined;
 
     constructor(options: IbeeClient.Options) {
@@ -95,6 +97,10 @@ export class IbeeClient {
 
     public get containerRegistry(): ContainerRegistryClient {
         return (this._containerRegistry ??= new ContainerRegistryClient(this._options));
+    }
+
+    public get vpuVms(): VpuVmsClient {
+        return (this._vpuVms ??= new VpuVmsClient(this._options));
     }
 
     public get kubernetes(): KubernetesClient {

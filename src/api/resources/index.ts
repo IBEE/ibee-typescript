@@ -38,3 +38,6 @@ export * as secretManager from "./secretManager/index.js";
 export * from "./secretManager/types/index.js";
 export * from "./vpcs/client/requests/index.js";
 export * as vpcs from "./vpcs/index.js";
+export * from "./vpuVms/client/requests/index.js";
+export * as vpuVms from "./vpuVms/index.js";
+export * from "./vpuVms/types/index.js";

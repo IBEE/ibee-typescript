@@ -2,6 +2,7 @@ export type { CreateKubernetesNodePoolRequest } from "./CreateKubernetesNodePool
 export type { DeleteKubernetesNodePoolRequest } from "./DeleteKubernetesNodePoolRequest.js";
 export type { GetKubernetesClusterDeletePreviewRequest } from "./GetKubernetesClusterDeletePreviewRequest.js";
 export type { GetKubernetesClusterRequest } from "./GetKubernetesClusterRequest.js";
+export type { GetKubernetesClusterResourcesRequest } from "./GetKubernetesClusterResourcesRequest.js";
 export type { GetKubernetesKubeconfigRequest } from "./GetKubernetesKubeconfigRequest.js";
 export type { GetKubernetesOperationRequest } from "./GetKubernetesOperationRequest.js";
 export { KubernetesClusterCreate } from "./KubernetesClusterCreate.js";

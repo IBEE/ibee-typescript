@@ -4,9 +4,11 @@
  * Kind of virtual machine.
  * - `cloud`: general-purpose cloud VM.
  * - `gpu`: VM with attached GPUs.
+ * - `vpu`: VM with one video processing unit (VPU) card.
  */
 export const VmType = {
     Cloud: "cloud",
     Gpu: "gpu",
+    Vpu: "vpu",
 } as const;
 export type VmType = (typeof VmType)[keyof typeof VmType];

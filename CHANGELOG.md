@@ -3,6 +3,17 @@
 
 ## 0.12.0 (3 December 2026)
 
+- VPU VMs (contract 0.17.0, 266 operations). New `ibee.vpuVms` with the same calls as
+  `ibee.gpuVms`, minus resize, resize pre-check and events: `listVpuVms` (one answer,
+  no paging), `createVpuVm` (`vpu_model`, `vpu_count: 1`, hourly `billing_catalog`;
+  never retried, like the other VM creates), `getVpuVm`, `deleteVpuVm`, power,
+  access, volumes, metrics, snapshots, backups and restores. VPU VM writes send an
+  `X-Idempotency-Key`. `computeCatalog.listComputePlans({ vm_type: "vpu",
+  billing_interval: "HOURLY" })` and `listComputeImages({ vm_type: "vpu" })` list VPU
+  plans (with `vpu_model`, `vpu_count`) and images.
+- Kubernetes: `kubernetes.getKubernetesClusterResources({ cluster_id })` (the cluster's
+  VPC, subnet, NAT gateway, firewall group and PVC volumes); the delete preview adds
+  `retained_volumes`. VM answers add `managed_by` (`kubernetes` on cluster workers).
 - Managed Kubernetes: clusters, node pools, operations, kubeconfig (contract 0.16.0,
   233 operations). New `ibee.kubernetes`: `listKubernetesPlans`,
   `listKubernetesClusters`, `createKubernetesCluster`, `getKubernetesCluster`,

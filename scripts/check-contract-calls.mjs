@@ -195,7 +195,7 @@ function checkRoutes() {
         SECRET_MANAGER_KEY_ROUTE: [(op) => op.method === "POST", (op) => op.params.has("SecretManagerIdempotencyKey")],
         LOAD_BALANCER_KEY_ROUTE: [(op) => op.method !== "GET", (op) => op.params.has("LoadBalancerIdempotencyKey")],
         KUBERNETES_KEY_ROUTE: [(op) => op.method !== "GET", (op) => op.params.has("KubernetesIdempotencyKey")],
-        CREATE_ROUTE: [(op) => op.method === "POST", (op) => ["createCloudVm", "createGpuVm"].includes(op.id)],
+        CREATE_ROUTE: [(op) => op.method === "POST", (op) => ["createCloudVm", "createGpuVm", "createVpuVm"].includes(op.id)],
     };
     const patterns = routePatterns(file, Object.keys(rules));
     const problems = [];

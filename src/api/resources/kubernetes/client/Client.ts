@@ -660,6 +660,109 @@ export class KubernetesClient {
     }
 
     /**
+     * What the cluster's workers use, as the portal's Resources tab shows it: the VPC, subnet, NAT gateway and firewall group (`created_for_cluster` tells which a cluster delete may remove), and the block storage volumes created for the cluster's PersistentVolumeClaims. Each part is read on its own, so one service being down hides only its part: `network_details` is false when the network rows carry IDs only, and `volumes` is null when the volumes couldn't be read. Load balancers the cluster's Services create carry `kubernetes_uid` as their owner. Requires scope: kubernetes.read.
+     *
+     * @param {Ibee.GetKubernetesClusterResourcesRequest} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.getKubernetesClusterResources({
+     *         cluster_id: "cluster_id",
+     *         workspace_id: "710995"
+     *     })
+     */
+    public getKubernetesClusterResources(
+        request: Ibee.GetKubernetesClusterResourcesRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.KubernetesClusterResources> {
+        return core.HttpResponsePromise.fromPromise(this.__getKubernetesClusterResources(request, requestOptions));
+    }
+
+    private async __getKubernetesClusterResources(
+        request: Ibee.GetKubernetesClusterResourcesRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.KubernetesClusterResources>> {
+        const { cluster_id: clusterId, workspace_id: workspaceId } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/resources`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Ibee.KubernetesClusterResources, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "GET",
+            "/kubernetes/clusters/{cluster_id}/resources",
+        );
+    }
+
+    /**
      * Returns the cluster's kubeconfig, for `kubectl` and other Kubernetes tools. It carries a client certificate with administrator access to the cluster: store it like a password. Every call returns the same credential, and the API has no call to rotate or revoke it yet; deleting the cluster ends it. It needs write access because it administers workloads, and the answer is never cached. A cluster that is not `running` answers 409 `cluster_not_running`; one whose credential is still being prepared answers 409 `kubeconfig_pending` (retry shortly). Requires scope: kubernetes.write.
      *
      * @param {Ibee.GetKubernetesKubeconfigRequest} request

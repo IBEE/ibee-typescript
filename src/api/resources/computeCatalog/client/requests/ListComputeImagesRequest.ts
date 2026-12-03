@@ -16,6 +16,7 @@ export interface ListComputeImagesRequest {
      * Kind of VM the images are for. Required.
      * - `cloud`
      * - `gpu`
+     * - `vpu`: the Ubuntu images the portal offers for VPU VMs.
      */
     vm_type: Ibee.VmType;
     /** Optional exact placement filter. Copy `site_id` from `GET /compute/sites`. */

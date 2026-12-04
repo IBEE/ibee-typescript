@@ -3,7 +3,7 @@
 TypeScript / JavaScript client for the IBEE Solutions public API: compute,
 Managed Kubernetes, VPC networking, Reserved IPs, firewalls, regional load
 balancers, Object Storage, Block Storage, CDN, Secret Manager, Container
-Registry and the organization wallet.
+Registry, the organization wallet and API tokens.
 
 The API manages resources. Data stays on each product's own endpoint, with the
 clients that already exist for it: files over the S3 API
@@ -146,6 +146,32 @@ const token = await ibee.containerRegistry.createContainerRegistryAccessToken({
 
 The registry service (and Billing, which it asks) answers; the SDK sends the
 request as given.
+
+### API tokens
+
+A token with `api-tokens.write` can create, list, read and revoke the API
+tokens of its owner in its organization. A new token never gets more access
+than the token that creates it: a scope it does not hold answers 403
+`scope_not_held`, a workspace it cannot reach 403 `workspace_not_held`, and a
+later expiry 403 `expiry_exceeds_parent`. Revoking a token also revokes every
+token it created.
+
+```ts
+const { items: scopes } = await ibee.apiTokens.listScopes();
+
+const created = await ibee.apiTokens.create({
+    name: "ci-deploy",
+    description: "GitHub Actions deploys",
+    scopes: ["vm.read", "vm.write"],
+    workspace_ids: ["907479"], // leave out for the calling token's workspaces
+    expires_at: "2027-06-30T00:00:00Z", // leave out for the calling token's expiry
+});
+console.log(created.token); // returned once: store it straight away
+
+const { items } = await ibee.apiTokens.list(); // values are never returned again
+await ibee.apiTokens.get({ token_id: created.id });
+await ibee.apiTokens.delete({ token_id: created.id }); // revokes it: status "revoked"
+```
 
 ### Upload and download one file
 

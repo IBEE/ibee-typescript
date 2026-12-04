@@ -20,9 +20,9 @@ export interface Bucket {
     site_name: string | null;
     /** Whether object lock is enabled on the bucket. */
     bucket_lock_enabled: boolean;
-    /** Number of objects stored in the bucket. Returned by the read and list endpoints only. */
+    /** Number of objects stored in the bucket. Returned by the read and list endpoints only. Counted in 15-minute batches, so it catches up about 15–35 minutes after objects are uploaded or deleted. */
     object_count?: number | undefined;
-    /** Total size in bytes of the objects stored in the bucket. Returned by the read and list endpoints only. */
+    /** Total size in bytes of the objects stored in the bucket. Returned by the read and list endpoints only. Catches up about 15–35 minutes after objects are uploaded or deleted, like `object_count`. */
     total_size?: number | undefined;
     /** When the bucket was created (ISO 8601). */
     created_at: string | null;

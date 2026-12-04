@@ -89,6 +89,33 @@ test("Secret Manager and load balancer writes get a random Idempotency-Key, reus
     assert.equal(calls[0].headers.get("idempotency-key"), null, "reads get no key");
 });
 
+test("Kubernetes cluster and node pool writes get a random Idempotency-Key, reused on retry", async () => {
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    const pool = { cluster_id: "c1", node_pool_id: "p1" };
+    for (const call of [
+        (c) => c.kubernetes.createKubernetesCluster({
+            name: "web", kubernetes_version: "v1.37.1", network: { mode: "create" }, connectivity: "nat",
+            node_pools: [{ name: "workers", sku_code: "PERFORMA-2-4-80", replicas: 2 }],
+        }),
+        (c) => c.kubernetes.deleteKubernetesCluster({ cluster_id: "c1" }),
+        (c) => c.kubernetes.createKubernetesNodePool({ cluster_id: "c1", body: { name: "more", sku_code: "PERFORMA-2-4-80", replicas: 1 } }),
+        (c) => c.kubernetes.updateKubernetesNodePool({ ...pool, replicas: 3 }),
+        (c) => c.kubernetes.deleteKubernetesNodePool(pool),
+    ]) {
+        const { client, calls } = stubClient(flaky(1, 503));
+        await call(client).catch(() => {});
+        assert.equal(calls.length, 2);
+        assert.match(calls[0].headers.get("idempotency-key"), UUID);
+        assert.equal(calls[0].headers.get("idempotency-key"), calls[1].headers.get("idempotency-key"));
+        assert.equal(calls[0].headers.get("x-idempotency-key"), null);
+    }
+    // The kubeconfig POST declares no idempotency key: it gets none and is not retried.
+    const { client, calls } = stubClient(flaky(1, 503));
+    await client.kubernetes.getKubernetesKubeconfig({ cluster_id: "c1" }).catch(() => {});
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].headers.get("idempotency-key"), null);
+});
+
 test("maxRetries limits attempts (client and per request)", async () => {
     let s = stubClient(flaky(5, 503), { maxRetries: 0 });
     await assert.rejects(s.client.cloudVms.listCloudVms({ limit: 1 }));

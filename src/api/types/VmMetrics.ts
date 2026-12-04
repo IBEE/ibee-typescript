@@ -9,6 +9,7 @@ export interface VmMetrics {
     /**
      * - `cloud`
      * - `gpu`
+     * - `vpu`
      */
     vm_type: VmMetrics.VmType;
     /** Power state observed on the host when the sample was taken: `running`, `stopped`, `paused`, `suspended`, `blocked`, `crashed` or `unknown`. */
@@ -57,10 +58,12 @@ export namespace VmMetrics {
     /**
      * - `cloud`
      * - `gpu`
+     * - `vpu`
      */
     export const VmType = {
         Cloud: "cloud",
         Gpu: "gpu",
+        Vpu: "vpu",
     } as const;
     export type VmType = (typeof VmType)[keyof typeof VmType];
     /**

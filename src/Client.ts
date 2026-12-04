@@ -8,11 +8,13 @@ import { ComputeCatalogClient } from "./api/resources/computeCatalog/client/Clie
 import { ContainerRegistryClient } from "./api/resources/containerRegistry/client/Client.js";
 import { FirewallsClient } from "./api/resources/firewalls/client/Client.js";
 import { GpuVmsClient } from "./api/resources/gpuVms/client/Client.js";
+import { KubernetesClient } from "./api/resources/kubernetes/client/Client.js";
 import { LoadBalancersClient } from "./api/resources/loadBalancers/client/Client.js";
 import { ObjectStorageClient } from "./api/resources/objectStorage/client/Client.js";
 import { ReservedIpsClient } from "./api/resources/reservedIps/client/Client.js";
 import { SecretManagerClient } from "./api/resources/secretManager/client/Client.js";
 import { VpcsClient } from "./api/resources/vpcs/client/Client.js";
+import { VpuVmsClient } from "./api/resources/vpuVms/client/Client.js";
 import type { BaseClientOptions, BaseRequestOptions } from "./BaseClient.js";
 import { type NormalizedClientOptionsWithAuth, normalizeClientOptionsWithAuth } from "./BaseClient.js";
 import * as core from "./core/index.js";
@@ -38,6 +40,8 @@ export class IbeeClient {
     protected _blockStorage: BlockStorageClient | undefined;
     protected _cdn: CdnClient | undefined;
     protected _containerRegistry: ContainerRegistryClient | undefined;
+    protected _vpuVms: VpuVmsClient | undefined;
+    protected _kubernetes: KubernetesClient | undefined;
 
     constructor(options: IbeeClient.Options) {
         this._options = normalizeClientOptionsWithAuth(options);
@@ -93,6 +97,14 @@ export class IbeeClient {
 
     public get containerRegistry(): ContainerRegistryClient {
         return (this._containerRegistry ??= new ContainerRegistryClient(this._options));
+    }
+
+    public get vpuVms(): VpuVmsClient {
+        return (this._vpuVms ??= new VpuVmsClient(this._options));
+    }
+
+    public get kubernetes(): KubernetesClient {
+        return (this._kubernetes ??= new KubernetesClient(this._options));
     }
 
     /**

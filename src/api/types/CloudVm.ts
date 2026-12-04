@@ -16,6 +16,8 @@ export interface CloudVm {
     plan_code?: (string | null) | undefined;
     /** OS template or image the VM was created from, as in `GET /compute/images`. */
     template_id?: (string | null) | undefined;
+    /** What manages the VM; null for a VM you manage yourself. `kubernetes` marks a worker VM of a Kubernetes cluster: start, stop, reboot and delete answer 403 on it, so change the cluster's node pools instead. */
+    managed_by?: (string | null) | undefined;
     /** Display name of the VM. */
     name?: string | undefined;
     /**

@@ -14,7 +14,7 @@ import type * as Ibee from "../../../../index.js";
 export interface CreateBucketRequest {
     /** The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected. */
     workspace_id?: string;
-    /** Unique bucket name within the workspace. */
+    /** Unique bucket name within the workspace. The longest name allowed is 63 characters minus the workspace ID's length minus 2 (55 for a 6-digit workspace ID); a longer name answers 400 with the limit. */
     name: string;
     /** Required Object Storage region identifier. This must match a region configured for the target environment; it is not a compute `site_id` or display name. */
     region: string;

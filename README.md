@@ -1,9 +1,9 @@
 # IBEE Solutions TypeScript SDK
 
 TypeScript / JavaScript client for the IBEE Solutions public API: compute,
-VPC networking, Reserved IPs, firewalls, regional load balancers, Object
-Storage, Block Storage, CDN, Secret Manager, Container Registry and the
-organization wallet.
+Managed Kubernetes, VPC networking, Reserved IPs, firewalls, regional load
+balancers, Object Storage, Block Storage, CDN, Secret Manager, Container
+Registry and the organization wallet.
 
 The API manages resources. Data stays on each product's own endpoint, with the
 clients that already exist for it: files over the S3 API
@@ -243,7 +243,8 @@ safe and the answer is temporary:
 The contract requires `X-Idempotency-Key` on the 18 VM write operations, and
 `Idempotency-Key` on Container Registry plan upgrade
 (`upgradeContainerRegistryPackage`), Secret Manager enable and app-credential
-create, and load balancer create, update and delete. When you do not pass one,
+create, load balancer create, update and delete, and Kubernetes cluster create and
+delete and node pool create, resize and delete. When you do not pass one,
 the SDK sends a random key. Pass your own key to retry a write safely across processes.
 
 Debug logging (the `logging` client option) redacts credentials in headers,

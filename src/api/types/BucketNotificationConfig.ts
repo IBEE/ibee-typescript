@@ -11,7 +11,7 @@ export interface BucketNotificationConfig {
     /** Event categories to send. */
     events: BucketNotificationConfig.Events.Item[];
     filter?: Ibee.BucketNotificationFilter | undefined;
-    /** HTTPS endpoint that receives the events. */
+    /** HTTPS endpoint for the events (`https://` only; anything else answers 422). Delivery is not live yet: IBEE stores the rule but does not call the URL. */
     webhook_url?: string | undefined;
 }
 

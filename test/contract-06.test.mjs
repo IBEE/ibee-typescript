@@ -33,10 +33,14 @@ test("VM create sends the request as given: no plan lookup, no billing_catalog c
     const { client, calls } = stubClient(() => ({ status: 202, json: { operation_id: "op-1" } }));
     await client.cloudVms.createCloudVm(VM);
     await client.gpuVms.createGpuVm({ ...VM, gpu_count: 1, gpu_model: "A100" });
+    // Contract 0.17.0: VPU VMs, hourly only, one card of the plan's model.
+    await client.vpuVms.createVpuVm({ ...VM, vpu_model: "quadra-t1u", vpu_count: 1 });
     assert.deepEqual(calls.map(route), [
         ["POST", "/compute/cloud-vms"],
         ["POST", "/compute/gpu-vms"],
+        ["POST", "/compute/vpu-vms"],
     ]);
+    assert.equal(calls[2].body.vpu_model, "quadra-t1u");
     assert.deepEqual(calls[0].body, VM);
     assert.deepEqual(calls[1].body.billing_catalog, SELECTION);
     assert.ok(calls.every((c) => /^[0-9a-f-]{36}$/.test(c.headers.get("x-idempotency-key"))));

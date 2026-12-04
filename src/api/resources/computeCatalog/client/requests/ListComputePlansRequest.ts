@@ -16,6 +16,7 @@ export interface ListComputePlansRequest {
      * Kind of VM the plans are for. Required.
      * - `cloud`
      * - `gpu`
+     * - `vpu`: VPU plans are sold hourly only, and are listed hourly unless you ask otherwise.
      */
     vm_type: Ibee.VmType;
     /** Optional exact placement filter. Copy `site_id` from `GET /compute/sites`. */
@@ -24,8 +25,8 @@ export interface ListComputePlansRequest {
     currency?: string;
     /**
      * Billing period to quote prices for.
-     * - `HOURLY`
-     * - `MONTHLY` (default)
+     * - `HOURLY`: the default for `vm_type=vpu`.
+     * - `MONTHLY`: the default for `cloud` and `gpu`. VPU has no monthly plans, so `vm_type=vpu` with `MONTHLY` lists none.
      */
     billing_interval?: Ibee.BillingInterval;
     /** Check advisory placement by default when site_id is supplied. Set false for pricing-only discovery. This does not reserve stock. */

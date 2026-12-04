@@ -22,7 +22,7 @@ export interface BackupRun {
     vm_backup_id?: (string | null) | undefined;
     /** ID of the VM that was backed up. */
     vm_id: string;
-    /** `cloud` or `gpu`. Default `cloud`. */
+    /** `cloud`, `gpu` or `vpu`. Default `cloud`. */
     vm_type?: (string | null) | undefined;
     /** Display name of the VM at run time. */
     vm_name?: (string | null) | undefined;

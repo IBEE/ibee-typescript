@@ -8,23 +8,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  route-generated:
-    if: (github.base_ref == 'main' || github.ref == 'refs/heads/main')
-    permissions: {}
-    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1
-    with:
-      blacksmith: auto
-      github: ubuntu-24.04
-
   generated:
     name: Generated code is up to date
-    needs: route-generated
-    if: >-
-      !cancelled() &&
-      (needs.route-generated.result == 'success' || needs.route-generated.result == 'skipped')
-    runs-on: >-
-      ${{ needs.route-generated.result == 'skipped' && 'ubuntu-latest'
-        || needs.route-generated.outputs.runner }}
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -42,23 +28,9 @@ jobs:
       - name: Regenerate and compare
         run: scripts/check-generated.sh
 
-  route-contract-calls:
-    if: (github.base_ref == 'main' || github.ref == 'refs/heads/main')
-    permissions: {}
-    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1
-    with:
-      blacksmith: auto
-      github: ubuntu-24.04
-
   contract-calls:
     name: No calls outside the contract
-    needs: route-contract-calls
-    if: >-
-      !cancelled() &&
-      (needs.route-contract-calls.result == 'success' || needs.route-contract-calls.result == 'skipped')
-    runs-on: >-
-      ${{ needs.route-contract-calls.result == 'skipped' && 'ubuntu-latest'
-        || needs.route-contract-calls.outputs.runner }}
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

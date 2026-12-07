@@ -241,6 +241,7 @@ try {
         err.requiredTopupMinor; // with initial_topup_required: `required_topup_minor`, e.g. 50000 (minor units)
         err.billingCurrency; // `billing_currency` of requiredTopupMinor, e.g. "INR"
         err.admissionContextId; // `admission_context_id`
+        err.requiredScope; // with a 403 insufficient_scope: `required_scope`, e.g. "billing.read"
         err.serverMessage; // the server's `message` / `detail`, when present
         err.requestId; // the `x-request-id` header
         err.body; // the whole response body, as sent

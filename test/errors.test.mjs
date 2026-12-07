@@ -69,3 +69,18 @@ test("statuses the operation does not declare still carry the fields", async () 
     assert.equal(err.statusCode, 423);
     assert.equal(err.code, "organization_suspended");
 });
+
+test("a 403 insufficient_scope exposes the scope the token needs", async () => {
+    const body = { error: "insufficient_scope", required_scope: "billing.read", message: "This API token has no permission for this." };
+    const { client } = stubClient(() => ({ status: 403, json: body }));
+    const err = await caught(client.cloudVms.getCloudVm({ vm_id: "vm1" }));
+    assert.ok(err instanceof ForbiddenError);
+    assert.equal(err.code, "insufficient_scope");
+    assert.equal(err.requiredScope, "billing.read");
+});
+
+test("requiredScope stays undefined when the server sends none", async () => {
+    const { client } = stubClient(() => ({ status: 402, json: { error: "billing_denied", required_scope: null } }));
+    const err = await caught(client.cloudVms.createCloudVm(VM));
+    assert.equal(err.requiredScope, undefined);
+});

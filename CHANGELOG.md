@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.13.1 (8 December 2026)
+
+- `IbeeError.requiredScope`: with a 403 `insufficient_scope`, the scope the token
+  needs, from `required_scope` (for example `billing.read`). Before, it was only in
+  `err.body.required_scope`. The Python SDK already has `error.required_scope`.
+- Send version 0.13.1 in the User-Agent.
+
 ## 0.13.0 (4 December 2026)
 
 - API tokens (contract 0.18.0, 271 operations). New `ibee.apiTokens`:

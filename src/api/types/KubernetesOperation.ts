@@ -2,7 +2,7 @@
 
 export interface KubernetesOperation {
     id: string;
-    /** What the operation does, for example `create_cluster`, `create_node_pool`, `scale_node_pool`, `delete_node_pool` or `delete_cluster`. */
+    /** What the operation does: `create_cluster`, `delete_cluster`, `create_node_pool`, `scale_node_pool`, `delete_node_pool`, `attach_registry`, `detach_registry`, `upgrade_tier`, `enable_optimize` or `disable_optimize`. */
     kind: string;
     state: KubernetesOperation.State;
     cluster_id: string;

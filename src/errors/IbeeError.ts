@@ -19,6 +19,8 @@ export class IbeeError extends Error {
     public readonly billingCurrency?: string;
     /** From `admission_context_id`. */
     public readonly admissionContextId?: string;
+    /** With a 403 `insufficient_scope`: the scope the token needs, from `required_scope` (for example `billing.read`). */
+    public readonly requiredScope?: string;
     /** The server's own message (`message` or `detail`), when it sent one. */
     public readonly serverMessage?: string;
     /** The `x-request-id` response header. */
@@ -50,6 +52,7 @@ export class IbeeError extends Error {
         this.requiredTopupMinor = pickNumber(body, "required_topup_minor");
         this.billingCurrency = pick(body, "billing_currency");
         this.admissionContextId = pick(body, "admission_context_id");
+        this.requiredScope = pick(body, "required_scope");
         this.serverMessage = typeof body === "string" && body !== "" ? body : pick(body, "message", "detail");
         this.requestId = rawResponse?.headers?.get?.("x-request-id") ?? undefined;
     }

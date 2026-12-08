@@ -6,8 +6,8 @@
  *         cluster_id: "cluster_id",
  *         workspace_id: "710995",
  *         "delete": {
- *             vpc: true,
- *             nat_gateway: true
+ *             load_balancers: ["5b0c2a52-3f0e-4d55-9a3c-0d6c1f6f3b11"],
+ *             volumes: ["vol-7f3a9c"]
  *         }
  *     }
  */
@@ -23,9 +23,15 @@ export interface KubernetesClusterDelete {
 
 export namespace KubernetesClusterDelete {
     export interface Delete {
-        /** Also delete the VPC the cluster created. Needs `nat_gateway` too. */
+        /** Delete everything the cluster created: its VPC and NAT gateway (when it created them), every load balancer and every volume, including any created after the preview. Send it alone. */
+        all?: boolean | undefined;
+        /** Also delete the VPC the cluster created. Needs `nat_gateway` and every load balancer in `load_balancers` too. */
         vpc?: boolean | undefined;
         /** Also delete the NAT gateway the cluster created. */
         nat_gateway?: boolean | undefined;
+        /** IDs of the load balancers to delete, from the delete preview. */
+        load_balancers?: string[] | undefined;
+        /** IDs of the Block Storage volumes to delete, from the delete preview. Their data is erased. */
+        volumes?: string[] | undefined;
     }
 }

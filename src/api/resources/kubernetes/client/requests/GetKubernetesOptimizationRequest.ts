@@ -7,7 +7,7 @@
  *         workspace_id: "710995"
  *     }
  */
-export interface GetKubernetesKubeconfigRequest {
+export interface GetKubernetesOptimizationRequest {
     /** The cluster's ID. */
     cluster_id: string;
     /** The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected. */

@@ -140,9 +140,11 @@ const TOPUP_ROUTE = /(^|\/)billing\/topups\/?$/;
 const SECRET_MANAGER_KEY_ROUTE = /(^|\/)secret-manager\/(workspace\/enable|app-credentials)\/?$/;
 // Load balancer create (POST), update (PUT) and delete (DELETE) declare Idempotency-Key.
 const LOAD_BALANCER_KEY_ROUTE = /(^|\/)networking\/load-balancers(\/(?!regions\/?$|operations\/)[^/]+)?\/?$/;
-// Kubernetes cluster create and delete, and node pool create, update (PATCH) and delete,
-// declare Idempotency-Key (the kubeconfig POST does not).
-const KUBERNETES_KEY_ROUTE = /(^|\/)kubernetes\/clusters(\/[^/]+(\/node-pools(\/[^/]+)?)?)?\/?$/;
+// Kubernetes cluster create and delete, node pool create, update (PATCH) and delete,
+// registry attach and detach, the tier upgrade and Optimize on and off declare
+// Idempotency-Key (the kubeconfig POST, access PUT and kubeconfig revoke do not).
+const KUBERNETES_KEY_ROUTE =
+    /(^|\/)kubernetes\/clusters(\/[^/]+(\/node-pools(\/[^/]+)?|\/registries(\/[^/]+)?|\/tier|\/optimize)?)?\/?$/;
 // VM create is never retried.
 const CREATE_ROUTE = /(^|\/)compute\/(cloud-vms|gpu-vms|vpu-vms)\/?$/;
 // An object key (the contract's ObjectPath) keeps plain "/" between its segments; the
@@ -156,7 +158,7 @@ const MAX_RETRY_DELAY_MS = 30_000;
  * Wraps the generated fetcher: fills the default workspace_id and a missing
  * X-Idempotency-Key (Idempotency-Key on Container Registry plan upgrade, wallet top-up,
  * Secret Manager enable and app-credential create, load balancer writes, and Kubernetes
- * cluster and node pool writes), and retries idempotent requests (GET/HEAD, or a write
+ * cluster, node pool, registry, tier and Optimize writes), and retries idempotent requests (GET/HEAD, or a write
  * that carries an idempotency key; never VM create) on 429, 502, 503 and 504.
  */
 function ibeeFetcher(workspaceId: string | undefined): core.FetchFunction {

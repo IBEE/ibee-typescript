@@ -1,6 +1,45 @@
 # Changelog
 
 
+## 0.14.0 (8 December 2026)
+
+- Kubernetes access, kubeconfigs, registries, HA upgrade and Optimize (contract 0.20.0,
+  283 operations). New calls on `ibee.kubernetes`:
+  - `getKubernetesClusterAccess({ cluster_id })` and
+    `updateKubernetesClusterAccess({ cluster_id, mode, members, owner_user_id })`: who
+    may get a kubeconfig (`owner`, `members` or `workspace`). The answer's `revoked`
+    counts the kubeconfigs the change revoked.
+  - `listKubernetesKubeconfigs({ cluster_id })` and
+    `revokeKubernetesKubeconfig({ cluster_id, kubeconfig_id })` (returns the kubeconfig
+    and a `deletion`).
+  - `listKubernetesClusterRegistries({ cluster_id })`,
+    `attachKubernetesClusterRegistries({ cluster_id, registry_ids })` and
+    `detachKubernetesClusterRegistry({ cluster_id, registry_id })` (Container Registry
+    pull access for the cluster).
+  - `upgradeKubernetesClusterTier({ cluster_id, tier: "ha" })`: Standard to HA.
+  - `enableKubernetesOptimize`, `disableKubernetesOptimize`,
+    `getKubernetesOptimization` and
+    `getKubernetesWorkloadUsage({ cluster_id, namespace, kind, name, days })`.
+  Attach, detach, tier and Optimize changes return the operation to follow with
+  `getKubernetesOperation`. They send a random `Idempotency-Key` when you pass none
+  and are retried with it; the access change and the kubeconfig revoke declare no key
+  and are not retried.
+- `deleteKubernetesCluster({ cluster_id, delete })` takes `load_balancers` and `volumes`
+  (IDs from the delete preview) and `all` (everything the cluster created; send it
+  alone). `vpc` now also needs every load balancer in `load_balancers`.
+- `getKubernetesKubeconfig({ cluster_id, name, role, expires_in_days })` issues a
+  kubeconfig of your own (request type `KubernetesKubeconfigCreate`, which replaces
+  `GetKubernetesKubeconfigRequest`). The answer adds `id`, `name`, `user_id`, `role`,
+  `created_at`, `expires_at`, `status` and the revoke fields (contract 0.18.1).
+- Cluster answers add `upgraded_from_standard` and `optimize`; delete preview resources
+  add `size_gib` and `claim`; the preview lists real load balancers and volumes.
+- Breaking: the delete preview no longer has `retained_volumes` (contract 0.19.0); the
+  volumes are in `volumes`. `KubernetesKubeconfig` now requires `id`, `name`, `role`,
+  `created_at`, `expires_at` and `status`. `GetKubernetesKubeconfigRequest` is now
+  `KubernetesKubeconfigCreate`.
+- `IbeeError.requiredScope` on a 403 `insufficient_scope` (#28; also in 0.13.1).
+- Send version 0.14.0 in the User-Agent.
+
 ## 0.13.0 (4 December 2026)
 
 - API tokens (contract 0.18.0, 271 operations). New `ibee.apiTokens`:

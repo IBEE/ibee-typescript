@@ -36,6 +36,10 @@ export interface KubernetesClusterCreate {
     /** Workers reach the internet through the VPC's NAT gateway. The only value new clusters accept. */
     connectivity: KubernetesClusterCreate.Connectivity;
     node_pools: Ibee.KubernetesNodePoolCreate[];
+    /** Container registries of the workspace to attach once the cluster is running, as attachKubernetesClusterRegistries would. Each is checked when the create is accepted. */
+    registry_ids?: string[];
+    /** Turn Optimize on with the create, as enableKubernetesOptimize would. HA clusters only: `true` with `tier` `standard` answers 422 `optimize_requires_ha`. */
+    optimize?: boolean;
 }
 
 export namespace KubernetesClusterCreate {

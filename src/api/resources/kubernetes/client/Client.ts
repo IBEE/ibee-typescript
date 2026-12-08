@@ -16,7 +16,7 @@ export declare namespace KubernetesClient {
 }
 
 /**
- * Create and manage Managed Kubernetes clusters and their node pools, and download a cluster's kubeconfig. Workloads are managed with kubectl and the Kubernetes API, not this API.
+ * Create and manage Managed Kubernetes clusters and their node pools, and generate kubeconfigs. Workloads are managed with kubectl and the Kubernetes API, not this API.
  */
 export class KubernetesClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<KubernetesClient.Options>;
@@ -332,7 +332,7 @@ export class KubernetesClient {
     }
 
     /**
-     * Returns one cluster with its node pools and latest operation. `customer_api_endpoint` is set once the cluster is `running` and its kubeconfig can be downloaded. Requires scope: kubernetes.read.
+     * Returns one cluster with its node pools and latest operation. `customer_api_endpoint` is set once the cluster is `running` and its kubeconfigs can be generated. Requires scope: kubernetes.read.
      *
      * @param {Ibee.GetKubernetesClusterRequest} request
      * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -435,7 +435,7 @@ export class KubernetesClient {
     }
 
     /**
-     * Deletes the cluster, its control plane and every worker node. Answers 202 with the operation and a `deletion` object. The VPC and NAT gateway the cluster created stay unless the body chooses them; a chosen one is still kept while anything besides the cluster's own workers uses it (see getKubernetesClusterDeletePreview). Deleting the VPC without its NAT gateway is refused with 422 `vpc_needs_nat_gateway`. Another running change answers 409 `operation_in_progress`. Requires scope: kubernetes.write.
+     * Deletes the cluster, its control plane and every worker node. Answers 202 with the operation and a `deletion` object. Of what the cluster created, only what the body names is deleted: its VPC and NAT gateway, and the load balancers and Block Storage volumes that getKubernetesClusterDeletePreview lists, by ID, or everything with `all`. Without a body nothing else is deleted. A load balancer not named is detached from the cluster and kept as your own load balancer, with its address and no targets; a volume not named stays in Block Storage with its data. Both keep billing. A chosen VPC or NAT gateway is still kept while anything besides the cluster's own workers uses it. Deleting the VPC needs its NAT gateway (422 `vpc_needs_nat_gateway`) and every load balancer the cluster created (422 `vpc_has_load_balancers`) named too. An ID the preview doesn't list answers 422 `not_cluster_resource`; when the cluster's load balancers or volumes can't be read, a delete that names any of them, or the VPC, answers 503 `resources_unavailable` (retry). Another running change answers 409 `operation_in_progress`. Requires scope: kubernetes.write.
      *
      * @param {Ibee.KubernetesClusterDelete} request
      * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -458,8 +458,8 @@ export class KubernetesClient {
      *         cluster_id: "cluster_id",
      *         workspace_id: "710995",
      *         "delete": {
-     *             vpc: true,
-     *             nat_gateway: true
+     *             load_balancers: ["5b0c2a52-3f0e-4d55-9a3c-0d6c1f6f3b11"],
+     *             volumes: ["vol-7f3a9c"]
      *         }
      *     })
      */
@@ -557,7 +557,7 @@ export class KubernetesClient {
     }
 
     /**
-     * Lists what a cluster delete may also remove: the VPC and NAT gateway the cluster created (null when it used an existing VPC), with how many other resources use each. Requires scope: kubernetes.read.
+     * Lists what a cluster delete may also remove, each kept unless the delete names it: the VPC and NAT gateway the cluster created (null when it used an existing VPC), with how many other resources use each; the load balancers its LoadBalancer Services created; and the Block Storage volumes created for its PersistentVolumeClaims, with their size and claim. `load_balancers` or `volumes` is null when it couldn't be read. Requires scope: kubernetes.read.
      *
      * @param {Ibee.GetKubernetesClusterDeletePreviewRequest} request
      * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -763,9 +763,9 @@ export class KubernetesClient {
     }
 
     /**
-     * Returns the cluster's kubeconfig, for `kubectl` and other Kubernetes tools. It carries a client certificate with administrator access to the cluster: store it like a password. Every call returns the same credential, and the API has no call to rotate or revoke it yet; deleting the cluster ends it. It needs write access because it administers workloads, and the answer is never cached. A cluster that is not `running` answers 409 `cluster_not_running`; one whose credential is still being prepared answers 409 `kubeconfig_pending` (retry shortly). Requires scope: kubernetes.write.
+     * Generates a new kubeconfig for the person who owns the API token, for `kubectl` and other Kubernetes tools. Each call makes a new one with its own client certificate: `role` `admin` binds it to `cluster-admin`, `read` to `view`, and it expires after `expires_in_days`. The body is optional; left out, the kubeconfig is `admin`, named `kubeconfig`, and expires after 30 days. The private key is returned once and never stored, and the answer is never cached: store the file like a password. Revoke it with revokeKubernetesKubeconfig or on the cluster's Access tab in the portal; it stops working within a minute or two. Who may generate kubeconfigs is set by the cluster's owner: someone not allowed answers 403 `kubeconfig_forbidden`, and someone allowed read-only kubeconfigs only answers 403 `kubeconfig_role_forbidden` for `admin`. A cluster that is not `running` answers 409 `cluster_not_running`; a new cluster whose kubeconfigs are still being prepared answers 409 `kubeconfig_pending` (retry shortly). Requires scope: kubernetes.write.
      *
-     * @param {Ibee.GetKubernetesKubeconfigRequest} request
+     * @param {Ibee.KubernetesKubeconfigCreate} request
      * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
      *
      * @throws {@link Ibee.UnauthorizedError}
@@ -788,17 +788,17 @@ export class KubernetesClient {
      *     })
      */
     public getKubernetesKubeconfig(
-        request: Ibee.GetKubernetesKubeconfigRequest,
+        request: Ibee.KubernetesKubeconfigCreate,
         requestOptions?: KubernetesClient.RequestOptions,
     ): core.HttpResponsePromise<Ibee.KubernetesKubeconfig> {
         return core.HttpResponsePromise.fromPromise(this.__getKubernetesKubeconfig(request, requestOptions));
     }
 
     private async __getKubernetesKubeconfig(
-        request: Ibee.GetKubernetesKubeconfigRequest,
+        request: Ibee.KubernetesKubeconfigCreate,
         requestOptions?: KubernetesClient.RequestOptions,
     ): Promise<core.WithRawResponse<Ibee.KubernetesKubeconfig>> {
-        const { cluster_id: clusterId, workspace_id: workspaceId } = request;
+        const { cluster_id: clusterId, workspace_id: workspaceId, ..._body } = request;
         const _queryParams: Record<string, unknown> = {
             workspace_id: workspaceId,
         };
@@ -817,7 +817,10 @@ export class KubernetesClient {
             ),
             method: "POST",
             headers: _headers,
+            contentType: "application/json",
             queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            requestType: "json",
+            body: _body,
             timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
             maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
             abortSignal: requestOptions?.abortSignal,
@@ -1236,6 +1239,1338 @@ export class KubernetesClient {
             _response.rawResponse,
             "PATCH",
             "/kubernetes/clusters/{cluster_id}/node-pools/{node_pool_id}",
+        );
+    }
+
+    /**
+     * Returns the cluster's kubeconfig access setting and what the token's owner may do. The cluster's owner (`owner_user_id`, its creator unless ownership was moved) and the organization's admins may always generate `admin` kubeconfigs. Other people with write access to the workspace may as `mode` allows: `owner` lets nobody else, `members` lets the people in `members` up to their `role`, and `workspace` lets every writer. People with read access only never may. `caller.can_manage` says whether the caller may see and revoke everyone's kubeconfigs and change this setting; `caller.max_role` is the most a kubeconfig they generate may do, null when they may not generate one. Requires scope: kubernetes.read.
+     *
+     * @param {Ibee.GetKubernetesClusterAccessRequest} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.getKubernetesClusterAccess({
+     *         cluster_id: "cluster_id",
+     *         workspace_id: "710995"
+     *     })
+     */
+    public getKubernetesClusterAccess(
+        request: Ibee.GetKubernetesClusterAccessRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.KubernetesClusterAccess> {
+        return core.HttpResponsePromise.fromPromise(this.__getKubernetesClusterAccess(request, requestOptions));
+    }
+
+    private async __getKubernetesClusterAccess(
+        request: Ibee.GetKubernetesClusterAccessRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.KubernetesClusterAccess>> {
+        const { cluster_id: clusterId, workspace_id: workspaceId } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/access`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Ibee.KubernetesClusterAccess, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "GET",
+            "/kubernetes/clusters/{cluster_id}/access",
+        );
+    }
+
+    /**
+     * Sets the cluster's access `mode`, its `members` (kept in `members` mode only) and, optionally, a new owner. Only the cluster's owner and the organization's admins may change it; anyone else answers 403 `access_forbidden`. Kubeconfigs the new setting no longer allows are revoked at once, and `revoked` counts them. Kubeconfigs of organization admins and of the owner are kept. Requires scope: kubernetes.write.
+     *
+     * @param {Ibee.KubernetesClusterAccessUpdate} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.LockedError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.updateKubernetesClusterAccess({
+     *         cluster_id: "cluster_id",
+     *         workspace_id: "710995",
+     *         mode: "members",
+     *         members: [{
+     *                 user_id: "1042",
+     *                 role: "read"
+     *             }]
+     *     })
+     */
+    public updateKubernetesClusterAccess(
+        request: Ibee.KubernetesClusterAccessUpdate,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.KubernetesClusterAccess> {
+        return core.HttpResponsePromise.fromPromise(this.__updateKubernetesClusterAccess(request, requestOptions));
+    }
+
+    private async __updateKubernetesClusterAccess(
+        request: Ibee.KubernetesClusterAccessUpdate,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.KubernetesClusterAccess>> {
+        const { cluster_id: clusterId, workspace_id: workspaceId, ..._body } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/access`,
+            ),
+            method: "PUT",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            requestType: "json",
+            body: _body,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Ibee.KubernetesClusterAccess, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 423:
+                    throw new Ibee.LockedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "PUT",
+            "/kubernetes/clusters/{cluster_id}/access",
+        );
+    }
+
+    /**
+     * Lists the cluster's kubeconfigs, newest first: everyone's for someone who may manage access (`can_manage`), the caller's own otherwise. Each shows its name, owner, role, expiry and `status` (`active`, `expired` or `revoked`); the kubeconfig file itself is returned only once, when it is generated (getKubernetesKubeconfig). Requires scope: kubernetes.read.
+     *
+     * @param {Ibee.ListKubernetesKubeconfigsRequest} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.listKubernetesKubeconfigs({
+     *         cluster_id: "cluster_id",
+     *         workspace_id: "710995"
+     *     })
+     */
+    public listKubernetesKubeconfigs(
+        request: Ibee.ListKubernetesKubeconfigsRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.KubernetesKubeconfigList> {
+        return core.HttpResponsePromise.fromPromise(this.__listKubernetesKubeconfigs(request, requestOptions));
+    }
+
+    private async __listKubernetesKubeconfigs(
+        request: Ibee.ListKubernetesKubeconfigsRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.KubernetesKubeconfigList>> {
+        const { cluster_id: clusterId, workspace_id: workspaceId } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/kubeconfigs`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Ibee.KubernetesKubeconfigList, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "GET",
+            "/kubernetes/clusters/{cluster_id}/kubeconfigs",
+        );
+    }
+
+    /**
+     * Revokes one kubeconfig: its access is removed in the cluster and it stops working within a minute or two (`removing` is true until the cluster confirms). Anyone may revoke their own; someone who may manage access (`can_manage`) may revoke anyone's. Another person's kubeconfig the caller may not manage answers 404 `kubeconfig_not_found`. Revoking a revoked kubeconfig answers it again. The kubeconfig stays in listKubernetesKubeconfigs with `status` `revoked`. Requires scope: kubernetes.write.
+     *
+     * @param {Ibee.RevokeKubernetesKubeconfigRequest} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ConflictError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.LockedError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.revokeKubernetesKubeconfig({
+     *         cluster_id: "cluster_id",
+     *         kubeconfig_id: "kubeconfig_id",
+     *         workspace_id: "710995"
+     *     })
+     */
+    public revokeKubernetesKubeconfig(
+        request: Ibee.RevokeKubernetesKubeconfigRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.RevokeKubernetesKubeconfigResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__revokeKubernetesKubeconfig(request, requestOptions));
+    }
+
+    private async __revokeKubernetesKubeconfig(
+        request: Ibee.RevokeKubernetesKubeconfigRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.RevokeKubernetesKubeconfigResponse>> {
+        const { cluster_id: clusterId, kubeconfig_id: kubeconfigId, workspace_id: workspaceId } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/kubeconfigs/${core.url.encodePathParam(kubeconfigId)}`,
+            ),
+            method: "DELETE",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return {
+                data: _response.body as Ibee.RevokeKubernetesKubeconfigResponse,
+                rawResponse: _response.rawResponse,
+            };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 409:
+                    throw new Ibee.ConflictError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 423:
+                    throw new Ibee.LockedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "DELETE",
+            "/kubernetes/clusters/{cluster_id}/kubeconfigs/{kubeconfig_id}",
+        );
+    }
+
+    /**
+     * Lists the workspace's container registries attached to the cluster. Every namespace of the cluster can pull from an attached registry without image pull Secrets of your own. `state` is `attaching`, `attached`, `detaching` or `failed` (attach it again, or detach it). Requires scope: kubernetes.read.
+     *
+     * @param {Ibee.ListKubernetesClusterRegistriesRequest} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.listKubernetesClusterRegistries({
+     *         cluster_id: "cluster_id",
+     *         workspace_id: "710995"
+     *     })
+     */
+    public listKubernetesClusterRegistries(
+        request: Ibee.ListKubernetesClusterRegistriesRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.KubernetesRegistryAttachmentList> {
+        return core.HttpResponsePromise.fromPromise(this.__listKubernetesClusterRegistries(request, requestOptions));
+    }
+
+    private async __listKubernetesClusterRegistries(
+        request: Ibee.ListKubernetesClusterRegistriesRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.KubernetesRegistryAttachmentList>> {
+        const { cluster_id: clusterId, workspace_id: workspaceId } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/registries`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return {
+                data: _response.body as Ibee.KubernetesRegistryAttachmentList,
+                rawResponse: _response.rawResponse,
+            };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "GET",
+            "/kubernetes/clusters/{cluster_id}/registries",
+        );
+    }
+
+    /**
+     * Attaches container registries of the cluster's own workspace (listRegistries) so every namespace can pull from them, in one operation. Send `registry_ids`, or `registry_id` for one. Answers 202 with the operation. Attaching adds no workers and is not billed. Refusals: 404 `registry_not_found`; 409 `registry_not_ready`, `registry_name_attached`, `cluster_not_running` or `operation_in_progress`; 422 `registry_limit`. Requires scope: kubernetes.write.
+     *
+     * @param {Ibee.KubernetesRegistryAttach} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ConflictError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.LockedError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.attachKubernetesClusterRegistries({
+     *         cluster_id: "cluster_id",
+     *         workspace_id: "710995",
+     *         registry_ids: ["6a1f0c3e-2b7d-4e59-8f10-3c4d5e6f7a8b"]
+     *     })
+     */
+    public attachKubernetesClusterRegistries(
+        request: Ibee.KubernetesRegistryAttach,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.KubernetesOperationAccepted> {
+        return core.HttpResponsePromise.fromPromise(this.__attachKubernetesClusterRegistries(request, requestOptions));
+    }
+
+    private async __attachKubernetesClusterRegistries(
+        request: Ibee.KubernetesRegistryAttach,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.KubernetesOperationAccepted>> {
+        const {
+            cluster_id: clusterId,
+            workspace_id: workspaceId,
+            "Idempotency-Key": idempotencyKey,
+            ..._body
+        } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            mergeOnlyDefinedHeaders({ "Idempotency-Key": idempotencyKey }),
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/registries`,
+            ),
+            method: "POST",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            requestType: "json",
+            body: _body,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Ibee.KubernetesOperationAccepted, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 409:
+                    throw new Ibee.ConflictError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 423:
+                    throw new Ibee.LockedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "POST",
+            "/kubernetes/clusters/{cluster_id}/registries",
+        );
+    }
+
+    /**
+     * Detaches one container registry from the cluster: its namespaces can no longer pull from it with IBEE's credentials. The registry itself is not deleted. Answers 202 with the operation and a `deletion` object. Refusals: 404 `registry_not_attached`; 409 `registry_detaching`, `cluster_not_running` or `operation_in_progress`. Requires scope: kubernetes.write.
+     *
+     * @param {Ibee.DetachKubernetesClusterRegistryRequest} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ConflictError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.LockedError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.detachKubernetesClusterRegistry({
+     *         cluster_id: "cluster_id",
+     *         registry_id: "registry_id",
+     *         workspace_id: "710995"
+     *     })
+     */
+    public detachKubernetesClusterRegistry(
+        request: Ibee.DetachKubernetesClusterRegistryRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.DetachKubernetesClusterRegistryResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__detachKubernetesClusterRegistry(request, requestOptions));
+    }
+
+    private async __detachKubernetesClusterRegistry(
+        request: Ibee.DetachKubernetesClusterRegistryRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.DetachKubernetesClusterRegistryResponse>> {
+        const {
+            cluster_id: clusterId,
+            registry_id: registryId,
+            workspace_id: workspaceId,
+            "Idempotency-Key": idempotencyKey,
+        } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            mergeOnlyDefinedHeaders({ "Idempotency-Key": idempotencyKey }),
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/registries/${core.url.encodePathParam(registryId)}`,
+            ),
+            method: "DELETE",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return {
+                data: _response.body as Ibee.DetachKubernetesClusterRegistryResponse,
+                rawResponse: _response.rawResponse,
+            };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 409:
+                    throw new Ibee.ConflictError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 423:
+                    throw new Ibee.LockedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "DELETE",
+            "/kubernetes/clusters/{cluster_id}/registries/{registry_id}",
+        );
+    }
+
+    /**
+     * Moves a running Standard cluster to the HA tier in place: its control plane grows to three replicas and no worker is replaced; workers added later are spread across hosts. There is no way back. Billing is asked about the HA tier's price first; a refusal is 402 `billing_denied`. Answers 202 with the operation; the cluster shows `tier` `ha` and `upgraded_from_standard` true once it succeeds. Refusals: 409 `cluster_already_ha`, `cluster_not_running` or `operation_in_progress`; 422 `tier_downgrade_unsupported` for `standard`. Requires scope: kubernetes.write.
+     *
+     * @param {Ibee.KubernetesTierChange} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.PaymentRequiredError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ConflictError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.LockedError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.upgradeKubernetesClusterTier({
+     *         cluster_id: "cluster_id",
+     *         workspace_id: "710995",
+     *         tier: "standard"
+     *     })
+     */
+    public upgradeKubernetesClusterTier(
+        request: Ibee.KubernetesTierChange,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.KubernetesOperationAccepted> {
+        return core.HttpResponsePromise.fromPromise(this.__upgradeKubernetesClusterTier(request, requestOptions));
+    }
+
+    private async __upgradeKubernetesClusterTier(
+        request: Ibee.KubernetesTierChange,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.KubernetesOperationAccepted>> {
+        const {
+            cluster_id: clusterId,
+            workspace_id: workspaceId,
+            "Idempotency-Key": idempotencyKey,
+            ..._body
+        } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            mergeOnlyDefinedHeaders({ "Idempotency-Key": idempotencyKey }),
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/tier`,
+            ),
+            method: "POST",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            requestType: "json",
+            body: _body,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Ibee.KubernetesOperationAccepted, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 402:
+                    throw new Ibee.PaymentRequiredError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 409:
+                    throw new Ibee.ConflictError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 423:
+                    throw new Ibee.LockedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "POST",
+            "/kubernetes/clusters/{cluster_id}/tier",
+        );
+    }
+
+    /**
+     * Turns Optimize on for an HA cluster: IBEE reads the cluster's pods and their CPU and memory use with a read-only identity (no Secrets, no logs, no changes) and suggests requests, limits and node sizes (getKubernetesOptimization). Suggestions start after 6 hours of samples and are complete after 7 days (14 for stateful workloads). Optimize adds no workers and is not billed. Answers 202 with the operation. Refusals: 409 `optimize_requires_ha`, `optimize_already_enabled`, `cluster_not_running` or `operation_in_progress`. Requires scope: kubernetes.write.
+     *
+     * @param {Ibee.EnableKubernetesOptimizeRequest} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ConflictError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.LockedError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.enableKubernetesOptimize({
+     *         cluster_id: "cluster_id",
+     *         workspace_id: "710995"
+     *     })
+     */
+    public enableKubernetesOptimize(
+        request: Ibee.EnableKubernetesOptimizeRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.KubernetesOperationAccepted> {
+        return core.HttpResponsePromise.fromPromise(this.__enableKubernetesOptimize(request, requestOptions));
+    }
+
+    private async __enableKubernetesOptimize(
+        request: Ibee.EnableKubernetesOptimizeRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.KubernetesOperationAccepted>> {
+        const { cluster_id: clusterId, workspace_id: workspaceId, "Idempotency-Key": idempotencyKey } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            mergeOnlyDefinedHeaders({ "Idempotency-Key": idempotencyKey }),
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/optimize`,
+            ),
+            method: "POST",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Ibee.KubernetesOperationAccepted, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 409:
+                    throw new Ibee.ConflictError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 423:
+                    throw new Ibee.LockedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "POST",
+            "/kubernetes/clusters/{cluster_id}/optimize",
+        );
+    }
+
+    /**
+     * Turns Optimize off: sampling stops at once, the usage collected so far is deleted, and the read-only identity is removed from the cluster. Turning it on again starts collecting from zero. The cluster itself is not changed. Answers 202 with the operation. Refusals: 409 `optimize_already_disabled`, `cluster_not_running` or `operation_in_progress`. Requires scope: kubernetes.write.
+     *
+     * @param {Ibee.DisableKubernetesOptimizeRequest} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ConflictError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.LockedError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.disableKubernetesOptimize({
+     *         cluster_id: "cluster_id",
+     *         workspace_id: "710995"
+     *     })
+     */
+    public disableKubernetesOptimize(
+        request: Ibee.DisableKubernetesOptimizeRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.KubernetesOperationAccepted> {
+        return core.HttpResponsePromise.fromPromise(this.__disableKubernetesOptimize(request, requestOptions));
+    }
+
+    private async __disableKubernetesOptimize(
+        request: Ibee.DisableKubernetesOptimizeRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.KubernetesOperationAccepted>> {
+        const { cluster_id: clusterId, workspace_id: workspaceId, "Idempotency-Key": idempotencyKey } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            mergeOnlyDefinedHeaders({ "Idempotency-Key": idempotencyKey }),
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/optimize`,
+            ),
+            method: "DELETE",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Ibee.KubernetesOperationAccepted, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 409:
+                    throw new Ibee.ConflictError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 423:
+                    throw new Ibee.LockedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "DELETE",
+            "/kubernetes/clusters/{cluster_id}/optimize",
+        );
+    }
+
+    /**
+     * Returns what Optimize has collected and suggests for the cluster, as the portal's Optimize tab shows it: `collection` (how many days are sampled and any sampling error), `reserved_vs_used` (CPU and memory requested against used, per node), `workloads` (one row per workload with its suggested requests and limits; `preliminary` while based on less than the full window), `node_fit` (whether the pool could run on fewer or cheaper nodes, with the monthly saving in paise) and `pools` (each pool's plan and list price). Suggestions are read-only: nothing is applied to the cluster. With Optimize off, `collection.state` is `not_enabled` and `workloads` is empty. Prices are list prices, not your billed rate. Requires scope: kubernetes.read.
+     *
+     * @param {Ibee.GetKubernetesOptimizationRequest} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.getKubernetesOptimization({
+     *         cluster_id: "cluster_id",
+     *         workspace_id: "710995"
+     *     })
+     */
+    public getKubernetesOptimization(
+        request: Ibee.GetKubernetesOptimizationRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.KubernetesOptimization> {
+        return core.HttpResponsePromise.fromPromise(this.__getKubernetesOptimization(request, requestOptions));
+    }
+
+    private async __getKubernetesOptimization(
+        request: Ibee.GetKubernetesOptimizationRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.KubernetesOptimization>> {
+        const { cluster_id: clusterId, workspace_id: workspaceId } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/optimization`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Ibee.KubernetesOptimization, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "GET",
+            "/kubernetes/clusters/{cluster_id}/optimization",
+        );
+    }
+
+    /**
+     * Returns one workload's hourly CPU and memory use against its requests and limits, per container, for the last `days` days (1 to 30, default 7). `namespace`, `kind` and `name` are a workload row's fields from getKubernetesOptimization, matched exactly (`Deployment`, not `deployment`). Hours without samples are gaps (`samples` 0 and null usage), never filled in. Refusals: 409 `optimize_not_enabled` while Optimize is off; 404 `workload_not_found` when the workload has no usage in the last 30 days. Requires scope: kubernetes.read.
+     *
+     * @param {Ibee.GetKubernetesWorkloadUsageRequest} request
+     * @param {KubernetesClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Ibee.UnauthorizedError}
+     * @throws {@link Ibee.ForbiddenError}
+     * @throws {@link Ibee.NotFoundError}
+     * @throws {@link Ibee.ConflictError}
+     * @throws {@link Ibee.ContentTooLargeError}
+     * @throws {@link Ibee.UnprocessableEntityError}
+     * @throws {@link Ibee.TooManyRequestsError}
+     * @throws {@link Ibee.InternalServerError}
+     * @throws {@link Ibee.BadGatewayError}
+     * @throws {@link Ibee.ServiceUnavailableError}
+     * @throws {@link Ibee.GatewayTimeoutError}
+     *
+     * @example
+     *     await client.kubernetes.getKubernetesWorkloadUsage({
+     *         cluster_id: "cluster_id",
+     *         namespace: "shop",
+     *         kind: "Deployment",
+     *         name: "web",
+     *         workspace_id: "710995"
+     *     })
+     */
+    public getKubernetesWorkloadUsage(
+        request: Ibee.GetKubernetesWorkloadUsageRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): core.HttpResponsePromise<Ibee.KubernetesWorkloadUsage> {
+        return core.HttpResponsePromise.fromPromise(this.__getKubernetesWorkloadUsage(request, requestOptions));
+    }
+
+    private async __getKubernetesWorkloadUsage(
+        request: Ibee.GetKubernetesWorkloadUsageRequest,
+        requestOptions?: KubernetesClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Ibee.KubernetesWorkloadUsage>> {
+        const { cluster_id: clusterId, namespace, kind, name, workspace_id: workspaceId, days } = request;
+        const _queryParams: Record<string, unknown> = {
+            workspace_id: workspaceId,
+            days,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.IbeeEnvironment.Production,
+                `kubernetes/clusters/${core.url.encodePathParam(clusterId)}/optimization/workloads/${core.url.encodePathParam(namespace)}/${core.url.encodePathParam(kind)}/${core.url.encodePathParam(name)}/usage`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Ibee.KubernetesWorkloadUsage, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Ibee.UnauthorizedError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 403:
+                    throw new Ibee.ForbiddenError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 404:
+                    throw new Ibee.NotFoundError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 409:
+                    throw new Ibee.ConflictError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 413:
+                    throw new Ibee.ContentTooLargeError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 422:
+                    throw new Ibee.UnprocessableEntityError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 429:
+                    throw new Ibee.TooManyRequestsError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 500:
+                    throw new Ibee.InternalServerError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 502:
+                    throw new Ibee.BadGatewayError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 503:
+                    throw new Ibee.ServiceUnavailableError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                case 504:
+                    throw new Ibee.GatewayTimeoutError(_response.error.body as Ibee.Error_, _response.rawResponse);
+                default:
+                    throw new errors.IbeeError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "GET",
+            "/kubernetes/clusters/{cluster_id}/optimization/workloads/{namespace}/{kind}/{name}/usage",
         );
     }
 

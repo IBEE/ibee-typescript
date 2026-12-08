@@ -6,4 +6,8 @@ export interface KubernetesDeletableResource {
     public_ip?: (string | null) | undefined;
     /** Resources other than this cluster's workers that use it. One in use is kept even when chosen. */
     used_by_others: number;
+    /** A volume's size. Left out for other resources. */
+    size_gib?: number | undefined;
+    /** The PersistentVolumeClaim a volume was made for, as `namespace/name`. Left out for other resources. */
+    claim?: string | undefined;
 }

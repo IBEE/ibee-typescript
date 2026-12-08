@@ -10,6 +10,8 @@ export interface KubernetesCluster {
     kubernetes_version: string;
     tier: KubernetesCluster.Tier;
     tier_sku_code?: (string | null) | undefined;
+    /** True when the cluster was moved from Standard to HA (upgradeKubernetesClusterTier). */
+    upgraded_from_standard?: boolean | undefined;
     /** `create` when the cluster made its VPC, `existing` when it uses one from the workspace. */
     network_mode: string;
     connectivity: KubernetesCluster.Connectivity;
@@ -24,6 +26,7 @@ export interface KubernetesCluster {
     node_pools: Ibee.KubernetesNodePool[];
     /** The most recent operation - what the cluster is doing now, or why it last failed. */
     last_operation?: (Ibee.KubernetesOperation | null) | undefined;
+    optimize?: Ibee.KubernetesOptimizeSetting | undefined;
     created_at: string;
     updated_at: string;
 }

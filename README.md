@@ -271,7 +271,8 @@ The contract requires `X-Idempotency-Key` on the 18 VM write operations, and
 `Idempotency-Key` on Container Registry plan upgrade
 (`upgradeContainerRegistryPackage`), Secret Manager enable and app-credential
 create, load balancer create, update and delete, and Kubernetes cluster create and
-delete and node pool create, resize and delete. When you do not pass one,
+delete, node pool create, resize and delete, registry attach and detach, the HA tier
+upgrade and Optimize on and off. When you do not pass one,
 the SDK sends a random key. Pass your own key to retry a write safely across processes.
 
 Debug logging (the `logging` client option) redacts credentials in headers,

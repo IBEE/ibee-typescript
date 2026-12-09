@@ -1,11 +1,13 @@
 # Changelog
 
 
-## Unreleased
+## 0.15.0 (9 December 2026)
 
 - The SDK names only the production API, `https://api.ibee.ai/v1`. `IbeeEnvironment` has
   one member, `Production`, and `IBEE_ENV` accepts `prod` or `production`. To call
   another endpoint, pass `baseUrl` or set `IBEE_API_URL`.
+- Public API contract 0.20.1. `updateKubernetesClusterAccess` accepts
+  `owner_user_id: null`, which leaves the cluster without an owner.
 
 ## 0.14.0 (8 December 2026)
 

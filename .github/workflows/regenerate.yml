@@ -16,12 +16,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  route-regenerate:
+    if: >-
+      !cancelled() && ((github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' &&
+      github.ref_name != github.event.repository.default_branch)) && github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' || (github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository))
+    permissions: {}
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1
+    with:
+      os: linux
+      depot: auto
+      blacksmith: auto
+      checklane: auto
+      github: ubuntu-latest
+
   regenerate:
+    needs: [route-regenerate]
     # A fork's pull request gets a read-only token: regenerate those by hand.
     if: >-
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'workflow_dispatch' && github.ref_name != github.event.repository.default_branch)
-    runs-on: ubuntu-latest
+      !cancelled() && ((github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' &&
+      github.ref_name != github.event.repository.default_branch)) &&
+      (needs.route-regenerate.result == 'success' || needs.route-regenerate.result == 'skipped')
+    runs-on: >-
+      ${{ needs.route-regenerate.result == 'skipped' && 'ubuntu-latest' ||
+        needs.route-regenerate.outputs.runner }}
     steps:
       - name: Checkout the branch
         uses: actions/checkout@v4

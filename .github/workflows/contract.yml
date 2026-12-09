@@ -8,9 +8,29 @@ on:
   workflow_dispatch:
 
 jobs:
+  route-generated:
+    if: >-
+      !cancelled() && github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' || (github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository))
+    permissions: {}
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1
+    with:
+      os: linux
+      depot: auto
+      blacksmith: auto
+      checklane: auto
+      github: ubuntu-latest
+
   generated:
+    if: >-
+      !cancelled() &&
+      (needs.route-generated.result == 'success' || needs.route-generated.result == 'skipped')
+    needs: [route-generated]
     name: Generated code is up to date
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ needs.route-generated.result == 'skipped' && 'ubuntu-latest' ||
+        needs.route-generated.outputs.runner }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -28,9 +48,29 @@ jobs:
       - name: Regenerate and compare
         run: scripts/check-generated.sh
 
+  route-contract-calls:
+    if: >-
+      !cancelled() && github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' || (github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository))
+    permissions: {}
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1
+    with:
+      os: linux
+      depot: auto
+      blacksmith: auto
+      checklane: auto
+      github: ubuntu-latest
+
   contract-calls:
+    if: >-
+      !cancelled() &&
+      (needs.route-contract-calls.result == 'success' || needs.route-contract-calls.result == 'skipped')
+    needs: [route-contract-calls]
     name: No calls outside the contract
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ needs.route-contract-calls.result == 'skipped' && 'ubuntu-latest' ||
+        needs.route-contract-calls.outputs.runner }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

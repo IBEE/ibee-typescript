@@ -35,13 +35,18 @@ test("VERSION is the package version", () => {
 test("reads token, workspace and environment from the environment", async () => {
     const calls = [];
     const client = withEnv(
-        { IBEE_API_TOKEN: "ibee_dev_key_env", IBEE_WORKSPACE_ID: "42", IBEE_ENV: "dev" },
+        { IBEE_API_TOKEN: "ibee_prod_key_env", IBEE_WORKSPACE_ID: "42", IBEE_ENV: "production" },
         () => new Ibee({ fetch: recordingFetch(calls) }),
     );
     await client.cloudVms.listCloudVms({ limit: 5 });
-    assert.equal(calls[0].url.origin + calls[0].url.pathname, `${IbeeEnvironment.Development}/compute/cloud-vms`);
+    assert.equal(calls[0].url.origin + calls[0].url.pathname, `${IbeeEnvironment.Production}/compute/cloud-vms`);
     assert.equal(calls[0].url.searchParams.get("workspace_id"), "42");
-    assert.equal(calls[0].headers.get("authorization"), "Bearer ibee_dev_key_env");
+    assert.equal(calls[0].headers.get("authorization"), "Bearer ibee_prod_key_env");
+});
+
+test("IBEE_ENV names only production", () => {
+    assert.deepEqual(Object.keys(IbeeEnvironment), ["Production"]);
+    assert.throws(() => withEnv({ IBEE_API_TOKEN: "t", IBEE_ENV: "dev" }, () => new Ibee({ fetch: recordingFetch([]) })));
 });
 
 test("IBEE_TOKEN and IBEE_API_URL are accepted; explicit options win", async () => {
@@ -78,10 +83,10 @@ test("rejects unsafe base URLs", () => {
 
 test("the token is sent as given; the server decides whether it fits the environment", async () => {
     const calls = [];
-    const client = new Ibee({ token: "ibee_dev_key_x", environment: IbeeEnvironment.Production, fetch: recordingFetch(calls) });
+    const client = new Ibee({ token: "t-given-x", environment: IbeeEnvironment.Production, fetch: recordingFetch(calls) });
     await client.cloudVms.listCloudVms({ limit: 1 });
     assert.equal(calls[0].url.origin + "/v1", IbeeEnvironment.Production);
-    assert.equal(calls[0].headers.get("authorization"), "Bearer ibee_dev_key_x");
+    assert.equal(calls[0].headers.get("authorization"), "Bearer t-given-x");
 });
 
 test("the token is not in the client's enumerable state", () => {

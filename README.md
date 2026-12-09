@@ -34,7 +34,7 @@ import { Ibee, IbeeEnvironment } from "ibee-sdk";
 const ibee = new Ibee({
     token: "ibee_prod_key_...", // or set IBEE_API_TOKEN
     workspaceId: "710995", // default workspace_id for every call, or IBEE_WORKSPACE_ID
-    environment: IbeeEnvironment.Production, // or IbeeEnvironment.Development, "prod", "dev", or IBEE_ENV
+    environment: IbeeEnvironment.Production, // or "prod", or IBEE_ENV
 });
 ```
 
@@ -42,14 +42,14 @@ const ibee = new Ibee({
 | --- | --- | --- |
 | `token` | `IBEE_API_TOKEN` (or `IBEE_TOKEN`) | required |
 | `workspaceId` | `IBEE_WORKSPACE_ID` | none; pass `workspace_id` per call |
-| `environment` | `IBEE_ENV` (`prod` / `dev`) | production, `https://api.ibee.ai/v1` |
+| `environment` | `IBEE_ENV` (`prod`) | production, `https://api.ibee.ai/v1` |
 | `baseUrl` | `IBEE_API_URL` | overrides `environment`; https only (http for localhost) |
 | `timeoutInSeconds` | | 60 |
 | `maxRetries` | | 2 |
 | `fetch` | | global `fetch` |
 
-Options you pass win over environment variables. Production tokens start with
-`ibee_prod_key_` and development tokens with `ibee_dev_key_`; the token is sent
+Options you pass win over environment variables. Tokens start with
+`ibee_prod_key_`; the token is sent
 as given and the gateway answers. A `workspace_id` in a call overrides the
 default.
 

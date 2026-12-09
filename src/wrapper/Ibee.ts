@@ -21,7 +21,7 @@ export declare namespace Ibee {
         token?: string;
         /** Default `workspace_id` for every request. Default: `IBEE_WORKSPACE_ID`. */
         workspaceId?: string;
-        /** `IbeeEnvironment.Production` (default) or `.Development`, or `"prod"` / `"dev"`. Default: `IBEE_ENV`. */
+        /** `IbeeEnvironment.Production` (default) or `"prod"`. Default: `IBEE_ENV`. */
         environment?: string;
         /** Base URL; overrides `environment`. Default: `IBEE_API_URL`. */
         baseUrl?: string;
@@ -107,8 +107,6 @@ function readEnv(): Record<string, string | undefined> {
 const ENVIRONMENT_NAMES: Record<string, string> = {
     prod: IbeeEnvironment.Production,
     production: IbeeEnvironment.Production,
-    dev: IbeeEnvironment.Development,
-    development: IbeeEnvironment.Development,
 };
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 

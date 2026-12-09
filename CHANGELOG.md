@@ -1,6 +1,12 @@
 # Changelog
 
 
+## Unreleased
+
+- The SDK names only the production API, `https://api.ibee.ai/v1`. `IbeeEnvironment` has
+  one member, `Production`, and `IBEE_ENV` accepts `prod` or `production`. To call
+  another endpoint, pass `baseUrl` or set `IBEE_API_URL`.
+
 ## 0.14.0 (8 December 2026)
 
 - Kubernetes access, kubeconfigs, registries, HA upgrade and Optimize (contract 0.20.0,
@@ -200,7 +206,7 @@
 Generated from the API contract 0.7.1 (`contract/ibee-cloud.yaml`, 225 operations):
 Container Registry (contract 0.5.0) plus the 0.6 changes (23 operations removed, 29
 added, 1 moved; 0.6.3 only tightens two types, see below). The SDK is now a pure generated client: the public API runs the
-portal's own checks (through portal-client-api), so the hand-written "held" layer is
+portal's own checks, so the hand-written "held" layer is
 removed. The SDK sends the request as given and returns the server's answer unchanged.
 
 ### Breaking changes

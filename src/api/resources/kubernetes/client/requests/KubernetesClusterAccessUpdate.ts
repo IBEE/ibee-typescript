@@ -23,8 +23,8 @@ export interface KubernetesClusterAccessUpdate {
     mode: KubernetesClusterAccessUpdate.Mode;
     /** Kept in `members` mode only; each person once. */
     members?: Ibee.KubernetesAccessMember[];
-    /** Moves ownership to this person. Left out, the owner stays. */
-    owner_user_id?: string;
+    /** Moves ownership to this person. `null` leaves the cluster without an owner, for organization admins to manage. Left out, the owner stays. */
+    owner_user_id?: string | null;
 }
 
 export namespace KubernetesClusterAccessUpdate {

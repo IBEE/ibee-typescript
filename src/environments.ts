@@ -2,7 +2,6 @@
 
 export const IbeeEnvironment = {
     Production: "https://api.ibee.ai/v1",
-    Development: "https://api.ibee.co.in/v1",
 } as const;
 
-export type IbeeEnvironment = typeof IbeeEnvironment.Production | typeof IbeeEnvironment.Development;
+export type IbeeEnvironment = typeof IbeeEnvironment.Production;

@@ -267,7 +267,7 @@ safe and the answer is temporary:
 - **Delay:** `Retry-After` (capped at 30 s), otherwise 1 s, 2 s, ... with
   jitter.
 
-The contract requires `X-Idempotency-Key` on the 18 VM write operations, and
+The contract requires `X-Idempotency-Key` on the 26 VM write operations, and
 `Idempotency-Key` on Container Registry plan upgrade
 (`upgradeContainerRegistryPackage`), Secret Manager enable and app-credential
 create, load balancer create, update and delete, and Kubernetes cluster create and

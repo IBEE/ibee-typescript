@@ -2,7 +2,7 @@
 # copy of IBEE/platform-docs fern/openapi/ibee-cloud.yaml). Same generator settings as
 # platform-docs fern/apis/ibee-cloud/generators.yml (group typescript-sdk).
 #
-#   scripts/regenerate.sh        # = cd fern && fern generate --local --group ts-sdk --force --version <package.json version>
+#   scripts/regenerate.sh        # runs Fern and applies the fetch timeout fix
 #
 # Files listed in src/.fernignore are hand-written and kept.
 api:

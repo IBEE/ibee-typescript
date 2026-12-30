@@ -294,6 +294,10 @@ npm run typecheck && npm run build && npm test
 `Idempotency-Key` optional in the generated types, because the client fills
 them.
 
+`scripts/regenerate.sh` also applies `scripts/fetch-timeout.patch` to clean up
+deadlines when fetch rejects. If a Fern upgrade changes the affected code,
+review the patch and remove it once the generator handles cleanup itself.
+
 CI checks every pull request:
 
 - `scripts/check-generated.sh`: regenerating from `contract/ibee-cloud.yaml`
